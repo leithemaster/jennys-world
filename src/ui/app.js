@@ -964,7 +964,7 @@ function battleScreen(enemyId, kind) {
   // The card lifts off the board and follows the pointer; dropping flies it onto
   // the other card, and letting go anywhere else floats it back.
   let drag = null, dragJustDone = false, landing = false;
-  const HOLD_MS = 300; // hold this long before a press can turn into a drag
+  const HOLD_MS = 50; // hold this long before a press can turn into a drag
   const slotAt = (x, y) => document.elementFromPoint(x, y)?.closest?.('.slot');
   const canStart = (i) => {
     const s = battle.board[i];
@@ -997,7 +997,7 @@ function battleScreen(enemyId, kind) {
     if (!drag || e.pointerId !== drag.id) return;
     if (drag.quick) return;
     if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return;
-    // Moving within the first 0.3s is a sloppy click, not a drag: it still flips the card.
+    // Moving within the first 0.05s is a sloppy click, not a drag: it still flips the card.
     if (!drag.moved && performance.now() - drag.t < HOLD_MS) { drag.quick = true; return; }
     if (!drag.moved) {
       drag.moved = true;
