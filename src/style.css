@@ -1180,8 +1180,12 @@ html.fast .bubble, html.fast .modal { animation-duration: 140ms; }
 .unlock-note .back-thumb { width: 56px; flex: none; }
 .back-thumb .cb-emblem { position: relative; width: 58%; overflow: visible; }
 
-/* drag to match */
-.slot.drag-from { translate: 0 -4px; filter: drop-shadow(0 0 0 var(--sun)); outline: 4px solid var(--sun); outline-offset: 2px; border-radius: var(--r-card); }
-.slot.drag-over { outline: 4px dashed var(--mint); outline-offset: 2px; border-radius: var(--r-card); translate: 0 -3px; }
-.drag-line { position: fixed; z-index: 40; height: 6px; margin-top: -3px; transform-origin: 0 50%; pointer-events: none; border-radius: 999px;
-  background: repeating-linear-gradient(90deg, var(--sun) 0 12px, transparent 12px 20px); filter: drop-shadow(0 0 2px var(--ink)); }
+/* drag to match: the picked-up card follows the pointer */
+.slot.drag-from { opacity: .25; }
+.slot.drag-over { outline: 4px dashed var(--mint); outline-offset: 3px; border-radius: var(--r-card); translate: 0 -3px; }
+.slot.drop-target { animation: dropBump 260ms var(--ease-pop); }
+@keyframes dropBump { 40% { scale: 0.93; } }
+.slot.drag-ghost { position: fixed; z-index: 45; margin: 0; pointer-events: none; scale: 1.08; transition: rotate 120ms ease-out;
+  filter: drop-shadow(0 14px 10px rgba(30, 10, 25, .35)); }
+.slot.drag-ghost.drag-drop { transition: left 170ms cubic-bezier(.3, .7, .4, 1), top 170ms cubic-bezier(.3, .7, .4, 1), scale 170ms ease-in, rotate 170ms ease-out; scale: .96; rotate: 0deg; }
+.slot.drag-ghost.drag-return { transition: left 220ms var(--ease-out), top 220ms var(--ease-out), scale 220ms ease-out, rotate 220ms ease-out; scale: 1; rotate: 0deg; }

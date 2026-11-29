@@ -3,7 +3,7 @@
 // Defaults: music 15%, effects 40%. Settings persist in localStorage.
 
 const KEY = 'sm.audio';
-const DEFAULTS = { music: 0.15, sfx: 0.4, musicOn: true, sfxOn: true, fast: false, track: 'love', drag: false };
+const DEFAULTS = { music: 0.15, sfx: 0.4, musicOn: true, sfxOn: true, fast: false, track: 'love' };
 export const settings = { ...DEFAULTS, ...safeLoad() };
 
 function safeLoad() {
