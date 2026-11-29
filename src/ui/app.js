@@ -240,6 +240,7 @@ function soundSettings() {
       <button class="btn ghost" data-mute-sfx>${settings.sfxOn ? 'Mute effects' : 'Unmute effects'}</button>
     </div>
     <label class="toggle"><input type="checkbox" data-fast ${settings.fast ? 'checked' : ''}><span><b>Fast mode</b><small>Quicker card flips, enemy turns and animations.</small></span></label>
+    <label class="toggle"><input type="checkbox" data-drag ${settings.drag ? 'checked' : ''}><span><b>Drag to match</b><small>Click, hold and drag one card onto another to flip both at once. Clicking still works.</small></span></label>
     <label class="slider"><span>Background music</span>
       <select data-track aria-label="Background music">${Object.entries(TRACKS).map(([id, t]) => `<option value="${id}" ${settings.track === id ? 'selected' : ''}>${esc(t.name)}${t.by ? ` (${esc(t.by)})` : ''}</option>`).join('')}</select></label>
     <button class="btn" data-close>Done</button>`);
@@ -249,6 +250,7 @@ function soundSettings() {
   el.querySelector('[data-sfx]').addEventListener('change', () => sfx('match', 2));
   el.querySelector('[data-track]').addEventListener('change', (e) => setTrack(e.target.value));
   el.querySelector('[data-fast]').addEventListener('change', (e) => { settings.fast = e.target.checked; saveSettings(); applyPace(); });
+  el.querySelector('[data-drag]').addEventListener('change', (e) => { settings.drag = e.target.checked; saveSettings(); });
   el.querySelector('[data-mute-music]').addEventListener('click', (e) => { settings.musicOn = !settings.musicOn; e.target.textContent = settings.musicOn ? 'Mute music' : 'Unmute music'; saveSettings(); });
   el.querySelector('[data-mute-sfx]').addEventListener('click', (e) => { settings.sfxOn = !settings.sfxOn; e.target.textContent = settings.sfxOn ? 'Mute effects' : 'Unmute effects'; saveSettings(); sfx('click'); });
 }
@@ -954,12 +956,69 @@ function battleScreen(enemyId, kind) {
         ${backFace(wornBack())}
         <span class="face front">${cardHTML(s.card)}</span>
       </button>`).join('');
-    boardEl.querySelectorAll('.slot').forEach((el) => el.addEventListener('click', () => battle.flip(Number(el.dataset.i))));
+    boardEl.querySelectorAll('.slot').forEach((el) => el.addEventListener('click', () => { if (dragJustDone) return; battle.flip(Number(el.dataset.i)); }));
     boardEl.classList.remove('deal'); void boardEl.offsetWidth; boardEl.classList.add('deal');
     updateSlots();
     if (hadFocus) boardEl.querySelector('.slot')?.focus();
     fitBoard();
   };
+  // ----- drag to match (Settings): press on a card, drag onto another, let go = flip both -----
+  let drag = null, dragJustDone = false;
+  const dragLine = document.createElement('div');
+  dragLine.className = 'drag-line';
+  dragLine.hidden = true;
+  const slotAt = (x, y) => document.elementFromPoint(x, y)?.closest?.('.slot');
+  const canStart = (i) => {
+    const s = battle.board[i];
+    return s && s.state !== 'gone' && !battle.busy && !battle.over && (!battle.first || battle.first === s);
+  };
+  const clearDrag = () => {
+    if (!drag) return;
+    drag.from.classList.remove('drag-from');
+    drag.over?.classList.remove('drag-over');
+    dragLine.hidden = true;
+    drag = null;
+  };
+  boardEl.addEventListener('pointerdown', (e) => {
+    if (!settings.drag || e.button !== 0) return;
+    const el = e.target.closest('.slot');
+    if (!el || !canStart(Number(el.dataset.i))) return;
+    drag = { from: el, i: Number(el.dataset.i), x: e.clientX, y: e.clientY, moved: false, over: null, id: e.pointerId };
+  });
+  boardEl.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 10) return;
+    if (!drag.moved) {
+      drag.moved = true;
+      boardEl.setPointerCapture(e.pointerId); // keep getting moves outside the board; only once dragging, so plain clicks still land on the card
+      drag.from.classList.add('drag-from');
+      if (!dragLine.isConnected) document.body.appendChild(dragLine);
+      dragLine.hidden = false;
+      const r = drag.from.getBoundingClientRect();
+      drag.cx = r.left + r.width / 2; drag.cy = r.top + r.height / 2;
+    }
+    e.preventDefault();
+    const dx = e.clientX - drag.cx, dy = e.clientY - drag.cy;
+    dragLine.style.left = `${drag.cx}px`; dragLine.style.top = `${drag.cy}px`;
+    dragLine.style.width = `${Math.hypot(dx, dy)}px`;
+    dragLine.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
+    const over = slotAt(e.clientX, e.clientY);
+    const ok = over && over !== drag.from && boardEl.contains(over) && !['gone', 'up'].includes(battle.board[Number(over.dataset.i)]?.state) ? over : null;
+    if (ok !== drag.over) { drag.over?.classList.remove('drag-over'); ok?.classList.add('drag-over'); drag.over = ok; }
+  });
+  boardEl.addEventListener('pointerup', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const { moved, over, i } = drag;
+    clearDrag();
+    if (!moved) return; // a plain click: the click handler flips it
+    dragJustDone = true; setTimeout(() => (dragJustDone = false), 0);
+    if (!over || !canStart(i)) return;
+    if (battle.first !== battle.board[i]) battle.flip(i);
+    if (battle.first === battle.board[i]) battle.flip(Number(over.dataset.i));
+  });
+  boardEl.addEventListener('pointercancel', clearDrag);
+  boardEl.addEventListener('lostpointercapture', () => { if (drag?.moved) clearDrag(); });
+
   const updateSlots = () => {
     battle.board.forEach((s, i) => {
       const el = boardEl.children[i];
