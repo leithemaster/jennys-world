@@ -964,7 +964,6 @@ function battleScreen(enemyId, kind) {
   // The card lifts off the board and follows the pointer; dropping flies it onto
   // the other card, and letting go anywhere else floats it back.
   let drag = null, dragJustDone = false, landing = false;
-  const HOLD_MS = 50; // hold this long before a press can turn into a drag
   const slotAt = (x, y) => document.elementFromPoint(x, y)?.closest?.('.slot');
   const canStart = (i) => {
     const s = battle.board[i];
@@ -991,14 +990,11 @@ function battleScreen(enemyId, kind) {
     if (e.button !== 0) return;
     const el = e.target.closest('.slot');
     if (!el || !canStart(Number(el.dataset.i))) return;
-    drag = { from: el, i: Number(el.dataset.i), x: e.clientX, y: e.clientY, t: performance.now(), moved: false, quick: false, over: null, id: e.pointerId };
+    drag = { from: el, i: Number(el.dataset.i), x: e.clientX, y: e.clientY, moved: false, over: null, id: e.pointerId };
   });
   boardEl.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
-    if (drag.quick) return;
     if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return;
-    // Moving within the first 0.05s is a sloppy click, not a drag: it still flips the card.
-    if (!drag.moved && performance.now() - drag.t < HOLD_MS) { drag.quick = true; return; }
     if (!drag.moved) {
       drag.moved = true;
       boardEl.setPointerCapture(e.pointerId); // only once dragging, so plain clicks still land on the card
@@ -1033,17 +1029,9 @@ function battleScreen(enemyId, kind) {
   });
   const endDrag = (e, cancel) => {
     if (!drag || (e && e.pointerId !== drag.id)) return;
-    const { moved, quick, over, i, ghost, from, rect } = drag;
+    const { moved, over, i, ghost, from, rect } = drag;
     resetDrag();
-    if (!moved) {
-      // A plain click is flipped by the click handler. A quick click that slid
-      // off its card wouldn't fire a click there, so flip it here instead.
-      if (quick && !cancel && slotAt(e.clientX, e.clientY) !== from) {
-        dragJustDone = true; setTimeout(() => (dragJustDone = false), 0);
-        battle.flip(i);
-      }
-      return;
-    }
+    if (!moved) return; // a plain click: the click handler flips it
     dragJustDone = true; setTimeout(() => (dragJustDone = false), 0);
     const drop = !cancel && over && canStart(i) && validDrop(i, Number(over.dataset.i));
     landing = true;
