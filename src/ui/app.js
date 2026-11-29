@@ -964,6 +964,7 @@ function battleScreen(enemyId, kind) {
   // The card lifts off the board and follows the pointer; dropping flies it onto
   // the other card, and letting go anywhere else floats it back.
   let drag = null, dragJustDone = false, landing = false;
+  const HOLD_MS = 300; // hold this long before a press can turn into a drag
   const slotAt = (x, y) => document.elementFromPoint(x, y)?.closest?.('.slot');
   const canStart = (i) => {
     const s = battle.board[i];
@@ -990,20 +991,29 @@ function battleScreen(enemyId, kind) {
     if (e.button !== 0) return;
     const el = e.target.closest('.slot');
     if (!el || !canStart(Number(el.dataset.i))) return;
-    drag = { from: el, i: Number(el.dataset.i), x: e.clientX, y: e.clientY, moved: false, over: null, id: e.pointerId };
+    drag = { from: el, i: Number(el.dataset.i), x: e.clientX, y: e.clientY, t: performance.now(), moved: false, quick: false, over: null, id: e.pointerId };
   });
   boardEl.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
+    if (drag.quick) return;
     if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return;
+    // Moving within the first 0.3s is a sloppy click, not a drag: it still flips the card.
+    if (!drag.moved && performance.now() - drag.t < HOLD_MS) { drag.quick = true; return; }
     if (!drag.moved) {
       drag.moved = true;
       boardEl.setPointerCapture(e.pointerId); // only once dragging, so plain clicks still land on the card
       const r = drag.from.getBoundingClientRect();
       drag.rect = r;
       drag.dx = drag.x - r.left; drag.dy = drag.y - r.top;
-      const g = drag.from.cloneNode(true);
-      g.removeAttribute('data-i'); g.setAttribute('aria-hidden', 'true'); g.tabIndex = -1;
-      g.classList.add('drag-ghost');
+      // The picked-up card shows what the player could see: its face if it's
+      // showing (flipped or revealed), its back if it's face-down.
+      const st = battle.board[drag.i].state;
+      const faceUp = st === 'up' || st === 'revealed';
+      const g = document.createElement('div');
+      g.setAttribute('aria-hidden', 'true');
+      g.className = `slot drag-ghost ${faceUp ? 'ghost-face' : 'ghost-back'}${st === 'revealed' ? ' ghost-revealed' : ''}`;
+      g.style.cssText = drag.from.style.cssText;
+      g.appendChild((faceUp ? drag.from.querySelector('.front') : drag.from.querySelector('.back')).cloneNode(true));
       g.style.width = `${r.width}px`; g.style.height = `${r.height}px`;
       place(g, r.left, r.top);
       document.body.appendChild(g);
@@ -1023,9 +1033,17 @@ function battleScreen(enemyId, kind) {
   });
   const endDrag = (e, cancel) => {
     if (!drag || (e && e.pointerId !== drag.id)) return;
-    const { moved, over, i, ghost, from, rect } = drag;
+    const { moved, quick, over, i, ghost, from, rect } = drag;
     resetDrag();
-    if (!moved) return; // a plain click: the click handler flips it
+    if (!moved) {
+      // A plain click is flipped by the click handler. A quick click that slid
+      // off its card wouldn't fire a click there, so flip it here instead.
+      if (quick && !cancel && slotAt(e.clientX, e.clientY) !== from) {
+        dragJustDone = true; setTimeout(() => (dragJustDone = false), 0);
+        battle.flip(i);
+      }
+      return;
+    }
     dragJustDone = true; setTimeout(() => (dragJustDone = false), 0);
     const drop = !cancel && over && canStart(i) && validDrop(i, Number(over.dataset.i));
     landing = true;

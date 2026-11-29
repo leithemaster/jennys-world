@@ -1189,3 +1189,5 @@ html.fast .bubble, html.fast .modal { animation-duration: 140ms; }
   filter: drop-shadow(0 14px 10px rgba(30, 10, 25, .35)); }
 .slot.drag-ghost.drag-drop { transition: left 170ms cubic-bezier(.3, .7, .4, 1), top 170ms cubic-bezier(.3, .7, .4, 1), scale 170ms ease-in, rotate 170ms ease-out; scale: .96; rotate: 0deg; }
 .slot.drag-ghost.drag-return { transition: left 220ms var(--ease-out), top 220ms var(--ease-out), scale 220ms ease-out, rotate 220ms ease-out; scale: 1; rotate: 0deg; }
+.slot.drag-ghost .face { transform: none; }
+.slot.drag-ghost.ghost-revealed .front .card { outline: 3px dashed var(--mint-lip); outline-offset: -7px; }
