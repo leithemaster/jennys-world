@@ -6,8 +6,8 @@ const INK = '#1f2126';
 
 export const ICONS = {
   blade: '<path d="M6 26 L23 9 L27 5 L26 10 L9 28 Z" fill="currentColor"/><path d="M5 22 l5 5 M4 28 l3 -3" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
-  // a mitten fist mid-bonk, with impact lines (the starter attack; no sword)
-  bonk: '<rect x="4" y="10" width="17" height="15" rx="6" fill="currentColor"/><rect x="8" y="6" width="9" height="8" rx="4" fill="currentColor"/><path d="M9 15 H15 M9 19.5 H15" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".7"/><path d="M24 9 L28 6 M25 17.5 H30 M24 26 L28 29" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
+  // a fist punching into a yellow POW burst, lilac sleeve, speed lines (the starter attack; no sword)
+  bonk: '<path d="M30.5 8.1 L31.1 12.3 L35.3 11.4 L32.7 14.8 L36.4 17.0 L32.2 17.6 L33.1 21.8 L29.7 19.2 L27.5 22.9 L26.9 18.7 L22.7 19.6 L25.3 16.2 L21.6 14.0 L25.8 13.4 L24.9 9.2 L28.3 11.8 Z" fill="#ffd23f"/><path d="M0 6 H4.5 M0 30 H4.5" fill="none" stroke-linecap="round"/><rect x="0.0" y="12" width="9" height="14" rx="2.5" fill="#b79be0"/><rect x="6.0" y="7" width="13" height="21" rx="5" fill="currentColor"/><rect x="13.5" y="8.5" width="12.5" height="5" rx="2.5" fill="currentColor"/><rect x="13.5" y="13" width="12.5" height="5" rx="2.5" fill="currentColor"/><rect x="13.5" y="17.5" width="12.5" height="5" rx="2.5" fill="currentColor"/><rect x="13.5" y="22" width="12.5" height="5" rx="2.5" fill="currentColor"/><rect x="8.0" y="4" width="14" height="5.5" rx="2.75" fill="currentColor"/>',
   shield: '<path d="M16 4 L27 8 V16 C27 22 22 27 16 29 C10 27 5 22 5 16 V8 Z" fill="currentColor"/>',
   bolt: '<path d="M18 3 L7 18 H15 L13 29 L25 13 H17 Z" fill="currentColor"/>',
   cup: '<path d="M8 10 H24 L22 27 C22 28 21 29 20 29 H12 C11 29 10 28 10 27 Z" fill="currentColor"/><path d="M17 10 L20 3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="13" cy="24" r="1.6" fill="#fff"/><circle cx="17" cy="25" r="1.6" fill="#fff"/><circle cx="19" cy="21" r="1.6" fill="#fff"/>',
