@@ -29,6 +29,12 @@ export const CARDS = {
     text: (u) => `Deal ${u ? 9 : 6}.`,
     fx: (b, u) => b.attack(u ? 9 : 6),
   },
+  // Toni's version of Bonk: same numbers, her own name and art
+  slipper: {
+    name: 'Slipper Smack', type: 'attack', rarity: 'starter', icon: 'slipper',
+    text: (u) => `Deal ${u ? 9 : 6}.`,
+    fx: (b, u) => b.attack(u ? 9 : 6),
+  },
   guard: {
     name: 'Guard', type: 'skill', rarity: 'starter', icon: 'shield',
     text: (u) => `${T.block} ${u ? 8 : 5}.`,

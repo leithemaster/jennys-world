@@ -9,7 +9,7 @@ Every card style is open to every character. A character only changes max HP, th
 | Character | Max HP | Passive | Starting deck | Unlock |
 |---|---|---|---|---|
 | Jenny | 55 | Sticker Book: Every 8th match in a fight gives a cute sticker: Star (deal 4), Bow (4 Block), Heart (heal 3), Bunny (reveal 2) or Bolt (+1 energy). You can see which one is next. | 4× Bonk, 4× Guard, Zap, Boba | From the start |
-| Toni | 50 | Comfy: Every heal restores 2 more HP. | 4× Bonk, 4× Guard, Yawn, Warm Milk | Beat the Floor 1 boss to unlock. |
+| Toni | 50 | Comfy: Every heal restores 2 more HP. | 4× Slipper Smack, 4× Guard, Yawn, Warm Milk | Beat the Floor 1 boss to unlock. |
 
 ### Jenny's Sticker Book
 
