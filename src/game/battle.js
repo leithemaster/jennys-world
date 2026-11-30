@@ -6,7 +6,7 @@
 // +1 energy and draws a fresh board. Unmatched cards stay put between turns,
 // so remembering them pays off. When energy hits 0, the enemy acts.
 import { climbOn, CLIMB_RULES as CR } from './climb.js';
-import { CARDS } from './cards.js';
+import { CARDS, isFree } from './cards.js';
 import { ENEMIES, ACTS } from './enemies.js';
 import { T } from './terms.js';
 import { CHARACTERS } from './characters.js';
@@ -163,6 +163,7 @@ export class Battle {
       const free = this.has('rgbMouse') && !this.flags.freeFlip;
       if (this.energy <= 0 && !free) { this.log(`Out of ${T.energy}. End your turn.`); return; }
       if (free) this.flags.freeFlip = true; else this.energy -= 1;
+      s.paid = !free; // a Free card refunds this when the pair matches
       s.state = 'up'; s.seen = true;
       this.emit('sfx', 'flip');
       this.first = s;
@@ -217,6 +218,7 @@ export class Battle {
     this.emit('sfx', 'match', this.combo);
     if (def.exhaust || def.type === 'power') { card._exhaust = true; if (b.card !== a.card) b.card._exhaust = true; }
     this.emit('play', card);
+    if (isFree(card) && a.paid) { a.paid = false; this.energy += 1; this.emit('float', 'player', 'Free!', 'energy'); }
     if (def.type === 'power') {
       const had = this.playedPowers.find((p) => p.id === card.id && p.up === !!card.up);
       if (had) had.n += 1; else this.playedPowers.push({ id: card.id, up: !!card.up, n: 1 });

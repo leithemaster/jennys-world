@@ -1,6 +1,10 @@
 // "?" rooms. Each option: label, (optional) note, can(run) -> bool, go(run, api) -> result text.
 // api: { addCard(id), randomCard(rarity?), styleCard(arch, rarity?), addCharm(id?), upgradeAll(pred),
-//        pickRemove(), pickUpgrade(), pickCopy(), addSnack(id?, paid?), pickSnack(title) -> name or null }
+//        pickRemove(), pickUpgrade(), pickCopy(), addSnack(id?, paid?), pickSnack(title) -> name or null,
+//        pickTrade({ title?, rarity?, up? }) -> text or null, pickTwo(title) -> [card, card] or null,
+//        swapCard(fromIds, toId) -> text or null }
+//   Trade in = transform: the card leaves and a random card of the same tier replaces it.
+// rare: a chance (0-1) the event shows up when it comes up in the event deck; otherwise it waits for later.
 //   addSnack is async: with a full bar it offers a swap, and leaving the snack refunds `paid`.
 //
 // setup(run, api) -> { text?, card?, timer?, options }: builds the event fresh each time
@@ -30,6 +34,7 @@ const upgradeText = (n, what) => (n ? `${n} ${what} card${n > 1 ? 's' : ''} upgr
 
 const rareSnack = () => { const r = Object.keys(SNACKS).filter((k) => SNACKS[k].rarity === 'rare'); return r[Math.floor(Math.random() * r.length)]; };
 const queenIsGuardian = (r) => r.guardianOf?.[2] === 'sushiQueen';
+const deckHas = (r, ids) => r.deck.some((c) => ids.includes(c.id));
 export const FLASH_SALE = { off: 75, seconds: 8, rareChance: 0.5 };
 
 export const EVENTS = [
@@ -119,9 +124,9 @@ export const EVENTS = [
     requires: (r) => r.deck.length >= 8,
     needs: 'a deck of 8+ cards',
     title: 'Mysterious Gamer',
-    text: '"Wanna trade?" A gamer in a mask offers to swap one of your cards for something rare.',
+    text: '"Wanna trade?" A gamer in a mask offers to swap one of your cards for something from their binder.',
     options: [
-      { label: 'Trade', note: 'Remove a card, gain a random rare card.', go: async (r, api) => { const out = await api.pickRemove(); if (out.startsWith('No')) return out; return `${out} You got ${api.addCard(api.randomCard('rare'))}.`; } },
+      { label: 'Trade', note: 'Trade in a card for a random uncommon card.', go: async (r, api) => (await api.pickTrade({ rarity: 'uncommon' })) || '"Suit yourself."' },
       { label: 'No thanks', go: () => '"Suit yourself."' },
     ],
   },
@@ -250,6 +255,99 @@ export const EVENTS = [
       { label: 'Walk away', go: () => 'Not today, sugar.' },
     ],
   },
+  // ---------- deck shaping: trade-ins and removals ----------
+  {
+    id: 'punchingMachine', gives: { cards: ['megaBonk', 'megaSlipper', 'superGuard'] },
+    requires: (r) => deckHas(r, ['slash', 'slipper', 'guard']),
+    needs: 'a starter attack or Guard in your deck',
+    title: 'Punching Machine',
+    text: 'An arcade punching machine flashes HIGH SCORE: 999. A coach in a tracksuit leans on it. "Give me your weakest moves. I\'ll give you back something with a punch."',
+    options: [{ label: 'Leave', go: () => 'You move on.' }],
+    setup: (r, api) => {
+      const atk = r.deck.some((c) => c.id === 'slipper') ? ['slipper', 'megaSlipper'] : ['slash', 'megaBonk'];
+      return {
+        cards: [atk[1], 'superGuard'],
+        options: [
+          { label: `Trade a ${CARDS[atk[0]].name} for ${CARDS[atk[1]].name}`, note: `${CARDS[atk[1]].name}: deal 14 (20 upgraded). Keeps the upgrade.`, can: (rr) => deckHas(rr, [atk[0]]), go: async () => (await api.swapCard([atk[0]], atk[1])) || '"Come back when you\'re ready."' },
+          { label: 'Trade a Guard for Super Guard', note: 'Super Guard: Block 12 (18 upgraded). Keeps the upgrade.', can: (rr) => deckHas(rr, ['guard']), go: async () => (await api.swapCard(['guard'], 'superGuard')) || '"Come back when you\'re ready."' },
+          { label: 'Leave', go: () => '"Your loss, champ."' },
+        ],
+      };
+    },
+  },
+  {
+    id: 'swapMeet',
+    requires: (r) => r.deck.length >= 6,
+    needs: 'a deck of 6+ cards',
+    title: 'Card Swap Meet',
+    text: 'A few regulars have pushed two tables together and covered them in binders. "Trades only! Card for card!"',
+    options: [
+      { label: 'Trade in a card', note: 'Trade a card for a random card of the same rarity.', go: async (r, api) => { const t = await api.pickTrade(); return t ? `Deal! ${t}.` : 'You keep your cards.'; } },
+      { label: `Trade for a shiny one (25 ${T.coins})`, note: 'Trade a card. The new one comes upgraded.', can: (r) => r.coins >= 25, go: async (r, api) => { const t = await api.pickTrade({ up: true }); if (!t) return 'You keep your cards.'; r.coins -= 25; return `Mint condition! ${t}.`; } },
+      { label: 'Just browse', go: () => 'So many binders, so little time.' },
+    ],
+  },
+  {
+    id: 'collector', rare: 0.35,
+    requires: (r) => r.deck.length >= 8,
+    needs: 'a deck of 8+ cards (rare)',
+    title: 'The Card Collector',
+    text: 'A collector in white gloves opens a briefcase lined with velvet. "Two of yours for one of mine. I only deal in rares."',
+    options: [
+      { label: 'Trade 2 cards for a rare card', note: 'Give 2 cards. Gain a random rare card.', go: async (r, api) => { const two = await api.pickTwo('Trade in 2 cards'); if (!two) return '"Another time, perhaps."'; return `"A pleasure." You got ${api.addCard(api.randomCard('rare'))}.`; } },
+      { label: 'Trade in a card', note: 'Trade a card for a random uncommon card.', go: async (r, api) => (await api.pickTrade({ rarity: 'uncommon' })) || '"Another time, perhaps."' },
+      { label: 'Close the briefcase', go: () => 'The gloves come off. He is gone.' },
+    ],
+  },
+  {
+    id: 'shredder',
+    requires: (r) => r.deck.length >= 6,
+    needs: 'a deck of 6+ cards',
+    title: 'Paper Shredder',
+    text: 'The office shredder is still plugged in. It hums like it is hungry.',
+    options: [
+      { label: 'Shred a card', note: 'Remove a card.', go: async (r, api) => api.pickRemove() },
+      { label: 'Shred two', note: `Remove 2 cards. Lose 7 ${T.hp}.`, go: async (r, api) => { const two = await api.pickTwo('Shred 2 cards'); if (!two) return 'You pull your hand back.'; r.hp = Math.max(1, r.hp - 7); return `Zzzzrt! It nicks your finger. -7 ${T.hp}.`; } },
+      { label: 'Unplug it', go: () => 'Silence.' },
+    ],
+  },
+  {
+    id: 'donation',
+    requires: (r) => r.deck.length >= 6,
+    needs: 'a deck of 6+ cards',
+    title: 'Donation Box',
+    text: 'A box by the door says "Give a card, take a smile" in marker. Someone drew a very happy cat on it.',
+    options: [
+      { label: 'Donate a card', note: 'Remove a card. Heal 8.', go: async (r, api) => { const out = await api.pickRemove(); if (out.startsWith('No')) return out; r.hp = Math.min(r.maxHp, r.hp + 8); return `${out} You feel lighter. +8 ${T.hp}.`; } },
+      { label: `Drop in 20 ${T.coins}`, note: `+4 max ${T.hp}.`, can: (r) => r.coins >= 20, go: (r) => { r.coins -= 20; r.maxHp += 4; r.hp += 4; return `The cat smiles back. +4 max ${T.hp}.`; } },
+      { label: 'Walk past', go: () => 'Maybe next time.' },
+    ],
+  },
+  // ---------- character events: their own starters get a big upgrade ----------
+  {
+    id: 'bobaBar', art: 'manager', gives: { cards: ['jumboBoba', 'thunderZap'] },
+    requires: (r) => r.character === 'jenny' && deckHas(r, ['boba', 'zap']),
+    needs: 'Jenny, with Boba or Zap in her deck',
+    title: 'Boba Bar: Jumbo Size',
+    text: 'Mina is writing on the menu board: "NEW! JUMBO SIZE." She spots Jenny. "You look like a jumbo kind of girl. Want me to size up your order?"',
+    options: [
+      { label: 'Size up your Boba', note: `Trade Boba for Jumbo Boba: +3 ${T.energy} (+5 upgraded).`, can: (r) => deckHas(r, ['boba']), go: async (r, api) => (await api.swapCard(['boba'], 'jumboBoba')) || '"Regular it is."' },
+      { label: 'Charge up your Zap', note: `Trade Zap for Thunder Zap: deal 14, apply 2 ${T.exposed} (18 and 3 upgraded).`, can: (r) => deckHas(r, ['zap']), go: async (r, api) => (await api.swapCard(['zap'], 'thunderZap')) || '"Maybe later, then."' },
+      { label: 'Just a regular, thanks', go: () => '"Coming right up."' },
+    ],
+  },
+  {
+    id: 'pajamaParty', gives: { cards: ['bigYawn', 'honeyMilk'] },
+    requires: (r) => r.character === 'toni' && deckHas(r, ['yawn', 'warmMilk']),
+    needs: 'Toni, with Yawn or Warm Milk in her deck',
+    title: 'Pajama Party',
+    text: 'One of the private rooms is full of pillows, fairy lights and people in onesies. Somebody hands Toni a blanket before she even says hi.',
+    options: [
+      { label: 'Yawn with everyone', note: `Trade Yawn for Big Yawn: apply 4 ${T.sleepy}, ${T.block} 5 (5 and 8 upgraded).`, can: (r) => deckHas(r, ['yawn']), go: async (r, api) => (await api.swapCard(['yawn'], 'bigYawn')) || 'You stay awake. Barely.' },
+      { label: 'Make honey milk', note: `Trade Warm Milk for Honey Milk: heal 8 (12 upgraded). ${T.cozy}.`, can: (r) => deckHas(r, ['warmMilk']), go: async (r, api) => (await api.swapCard(['warmMilk'], 'honeyMilk')) || 'Plain milk is fine too.' },
+      { label: 'Sneak out', go: () => 'Nobody notices. They are all asleep.' },
+    ],
+  },
   {
     // The Sushi Queen's own restaurant. Floor 3 only. If she was your floor 3 guardian, she has a treat for you.
     id: 'sushiPalace', art: 'sushiQueen', gives: { cards: ['sushiRoll'] },
@@ -259,7 +357,7 @@ export const EVENTS = [
     text: 'A paper lantern glows over a tiny counter that should not fit in a net café. The Sushi Queen looks up from her knife. "Ah. A customer."',
     options: [
       { label: `Chef's choice (50 ${T.coins})`, note: 'Gain a random rare snack.', can: (r) => r.coins >= 50, go: async (r, api) => { r.coins -= 50; return `She slides a lacquered box across the counter: ${await api.addSnack(rareSnack(), 50)}.`; } },
-      { label: `Sushi Roll platter (60 ${T.coins})`, note: `Add 2 Sushi Roll cards (deal 7, +1 ${T.energy}).`, can: (r) => r.coins >= 60, go: (r, api) => { r.coins -= 60; api.addCard('sushiRoll'); return `"Eat them hot." You got 2 × ${api.addCard('sushiRoll')}.`; } },
+      { label: `Sushi Roll platter (60 ${T.coins})`, note: 'Add 2 Sushi Roll cards (deal 7, Free).', can: (r) => r.coins >= 60, go: (r, api) => { r.coins -= 60; api.addCard('sushiRoll'); return `"Eat them hot." You got 2 × ${api.addCard('sushiRoll')}.`; } },
       { label: 'Bow to the Queen', note: `Only if she was your guardian: heal 15 and a free rare snack.`, can: queenIsGuardian, go: async (r, api) => { r.hp = Math.min(r.maxHp, r.hp + 15); return `"For my favorite climber." +15 ${T.hp} and ${await api.addSnack(rareSnack())}, on the house.`; } },
       { label: 'Just looking', go: () => '"Hmph. Come back when you are hungry."' },
     ],

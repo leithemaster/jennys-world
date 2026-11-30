@@ -1,4 +1,4 @@
-import { CARDS, ARCHES, cardName, cardText, canUpgrade } from '../game/cards.js';
+import { CARDS, ARCHES, cardName, cardText, canUpgrade, isFree } from '../game/cards.js';
 import { CHARMS } from '../game/charms.js';
 import { ENEMIES, ACTS } from '../game/enemies.js';
 import { Battle, STATUS_NAMES, STATUS_HELP, PACE, RULES, STICKERS } from '../game/battle.js';
@@ -37,6 +37,19 @@ const TYPE_LABEL = T.types;
 // Every card or charm the player gets goes through these, so the progress
 // save (and later the collection book) sees it.
 function takeCard(card) { run.deck.push(card); noteCardTaken(card.id); }
+// Trading in a card gives a random card of the same tier (starters, curses and statuses trade up to common;
+// event and gift cards to uncommon). Legendary cards can't be traded.
+const TRADE_TIER = { starter: 'common', curse: 'common', status: 'common', common: 'common', uncommon: 'uncommon', rare: 'rare', event: 'uncommon', gift: 'uncommon' };
+const tradeable = (c) => CARDS[c.id].rarity !== 'legendary';
+function tradeOut(i, { rarity, up } = {}) {
+  const old = run.deck[i];
+  const id = drawCard(run, rarity || TRADE_TIER[CARDS[old.id].rarity] || 'common', [old.id]);
+  run.deck.splice(i, 1);
+  const fresh = { id, ...(up ? { up: true } : {}) };
+  takeCard(fresh);
+  noteCardSeen(id);
+  return `${cardName(old)} → ${cardName(fresh)}`;
+}
 function takeSnack(id) { if (!addSnack(run, id)) return false; noteSnackTaken(id); return true; }
 function takeCharm(id) {
   if (!id || run.charms.includes(id)) return;
@@ -85,7 +98,8 @@ export function cardHTML(c, extra = '') {
   const text = cardText(c);
   // long rules text gets a smaller font and a smaller picture so it never clips
   const len = text.length > 58 ? 'xlong' : text.length > 40 ? 'long' : '';
-  return `<div class="card t-${def.type} r-${def.rarity}${c.up ? ' up' : ''}${len ? ` text-${len}` : ''} ${extra}">
+  return `<div class="card t-${def.type} r-${def.rarity}${c.up ? ' up' : ''}${def.super ? ' super' : ''}${len ? ` text-${len}` : ''} ${extra}">
+    ${isFree(c) ? '<span class="free-tag">Free</span>' : ''}
     <div class="card-art">${icon(def.icon)}</div>
     <div class="card-name">${esc(cardName(c))}</div>
     <div class="card-text${len ? ` ${len}` : ''}">${esc(text)}</div>
@@ -124,6 +138,48 @@ const peek = document.createElement('div');
 peek.className = 'card-peek';
 peek.hidden = true;
 document.body.appendChild(peek);
+// ---------- card zoom: rest the mouse on any face-up card to see it bigger ----------
+// Works everywhere a card is drawn (board, deck, rewards, shop, catalog). Small cards only;
+// it waits a moment so quick play on the board isn't covered up.
+const ZOOM = { width: 280, delay: 320 };
+const zoomEl = document.createElement('div');
+zoomEl.className = 'card-zoom';
+zoomEl.hidden = true;
+document.body.appendChild(zoomEl);
+let zoomOn = null, zoomTimer = null;
+const hideZoom = () => { clearTimeout(zoomTimer); zoomTimer = null; zoomOn = null; zoomEl.hidden = true; zoomEl.innerHTML = ''; };
+function showZoom(c) {
+  if (!c.isConnected) return;
+  const r = c.getBoundingClientRect();
+  if (!r.width || r.width >= ZOOM.width * 0.8) return; // already big enough
+  const k = ZOOM.width / r.width, h = r.height * k;
+  const clone = c.cloneNode(true);
+  clone.classList.remove('alt-view');
+  clone.style.width = `${r.width}px`; clone.style.height = `${r.height}px`;
+  zoomEl.innerHTML = ''; zoomEl.appendChild(clone);
+  zoomEl.style.transform = `scale(${k})`;
+  let x = r.right + 14;
+  if (x + ZOOM.width > innerWidth - 8) x = r.left - ZOOM.width - 14;
+  if (x < 8) x = Math.max(8, Math.min(innerWidth - ZOOM.width - 8, r.left + r.width / 2 - ZOOM.width / 2));
+  const y = Math.max(8, Math.min(innerHeight - h - 8, r.top + r.height / 2 - h / 2));
+  zoomEl.style.left = `${x}px`; zoomEl.style.top = `${y}px`;
+  zoomEl.hidden = false;
+}
+document.addEventListener('pointerover', (e) => {
+  if (e.pointerType !== 'mouse') return;
+  const c = e.target.closest?.('.card');
+  const slot = c?.closest('.slot');
+  const ok = c && !c.closest('.card-zoom, .card-peek, .drag-ghost') && (!slot || /\bs-(up|revealed)\b/.test(slot.className));
+  if (!ok) { if (zoomOn) hideZoom(); return; }
+  if (c === zoomOn) return;
+  hideZoom();
+  zoomOn = c;
+  zoomTimer = setTimeout(() => showZoom(c), ZOOM.delay);
+});
+document.addEventListener('pointerdown', hideZoom, true);
+addEventListener('scroll', hideZoom, true);
+addEventListener('keydown', hideZoom);
+
 function bindPeek(root) {
   root.querySelectorAll('[data-peek]').forEach((el) => {
     const html = peekFor(el.dataset.peek);
@@ -1505,6 +1561,33 @@ function eventScreen() {
     addCharm: (id) => { if (id) { takeCharm(id); return CHARMS[id].name; } const k = randomCharm(run, 'drop'); if (!k) { run.coins += 50; return `50 ${T.coins} (you have every charm!)`; } takeCharm(k); return CHARMS[k].name; },
     pickUpgrade: async () => { const i = await pickFromDeck('Upgrade a card', canUpgrade); if (i === null) return 'You change your mind.'; run.deck[i].up = true; return `${cardName(run.deck[i])} upgraded!`; },
     pickRemove: async () => { const i = await pickFromDeck('Remove a card'); if (i === null) return 'No card removed.'; const n = cardName(run.deck[i]); run.deck.splice(i, 1); return `${n} removed.`; },
+    // Trade in (transform): the card leaves and a random card of the same tier takes its place.
+    // opts.up: the new card comes upgraded. Returns null if you back out.
+    pickTrade: async (opts = {}) => {
+      const i = await pickFromDeck(opts.title || 'Trade in a card', tradeable);
+      if (i === null) return null;
+      return tradeOut(i, opts);
+    },
+    // Pick 2 different cards (nothing is taken until both are picked). Returns the 2 cards removed, or null.
+    pickTwo: async (title) => {
+      const i = await pickFromDeck(`${title} (1 of 2)`, tradeable);
+      if (i === null) return null;
+      const first = run.deck[i];
+      const j = await pickFromDeck(`${title} (2 of 2)`, (c) => c !== first && tradeable(c));
+      if (j === null) return null;
+      const second = run.deck[j];
+      run.deck = run.deck.filter((c) => c !== first && c !== second);
+      return [first, second];
+    },
+    // Swap one of these cards for a better one (keeps the upgrade). Returns null if you back out.
+    swapCard: async (fromIds, toId) => {
+      const i = await pickFromDeck(`Trade in which card for ${CARDS[toId].name}?`, (c) => fromIds.includes(c.id));
+      if (i === null) return null;
+      const old = run.deck.splice(i, 1)[0];
+      const fresh = { id: toId, ...(old.up ? { up: true } : {}) };
+      takeCard(fresh);
+      return `${cardName(old)} became ${cardName(fresh)}!`;
+    },
   };
   if (base.setup) ev = { ...base, ...base.setup(run, api) };
   if (ev.card) noteCardSeen(ev.card);

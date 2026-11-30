@@ -211,7 +211,8 @@ export function drawEvent(run) {
   if (lg) return lg;
   const sp = drawSpecialEvent(run);
   if (sp) return sp;
-  const ok = (id) => { const ev = EVENTS.find((e) => e.id === id); return !ev.requires || ev.requires(run); };
+  // rare events only show up some of the times they come up (the rest of the time they wait for later)
+  const ok = (id) => { const ev = EVENTS.find((e) => e.id === id); return (!ev.requires || ev.requires(run)) && (!ev.rare || Math.random() < ev.rare); };
   const seenAll = () => EVENTS.map((e) => e.id);
   const id = drawFrom(run, 'event', seenAll, ok);
   return EVENTS.find((e) => e.id === id) || EVENTS[0];

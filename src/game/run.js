@@ -14,7 +14,7 @@ import { readDoc, writeDoc, removeDoc, readLegacy } from '../platform/storage.js
 const RUN_DOC = 'run';
 const RUN_VERSION = 1;
 const LEGACY_RUN_KEY = 'sm.run.v3';
-export const ROWS = 9; // rows of rooms before the boss
+export const ROWS = 10; // rows of rooms before the boss
 const COLS = 5;
 
 const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -47,14 +47,14 @@ export function newRun(character = 'jenny', climb = 0) {
 }
 
 // ---------- map ----------
-// Fixed rows: 0 = fights, 4 = treasure, 8 = rest (right before the boss).
+// Fixed rows: 0 = fights, 5 = treasure, 9 = rest (right before the boss).
 // The map starts with 3 rooms in the middle lanes and fans out to all 5.
 // Other rows draw room types from a shuffled "room deck" sized to the map,
 // then the map is repaired so EVERY path has:
-//   • a rest booth somewhere in rows 3–6 (so 2 rests per floor at minimum)
+//   • a rest booth somewhere in rows 3–7 (so 2 rests per floor at minimum)
 //   • no more than 2 shops (a path can have none)
 //   • no more elites than the climb level allows (see ELITES)
-const FIXED = { 0: 'fight', 4: 'treasure', 8: 'rest' };
+const FIXED = { 0: 'fight', 5: 'treasure', 9: 'rest' };
 const START_LANES = [1, 2, 3];
 const MIX = { fight: 0.40, event: 0.23, elite: 0.12, shop: 0.17, rest: 0.08 };
 // Elites by climb level: their share of the room deck, whether two can sit
@@ -73,10 +73,10 @@ const ALLOWED = {
   event: () => true,
   elite: (r) => r >= 2,
   shop: (r) => r >= 2,
-  rest: (r) => r >= 3 && r <= 6,
+  rest: (r) => r >= 3 && r <= 7,
 };
 
-// Floor 4: two separate lanes (4 rooms each) that merge at a rest, then three boss rooms
+// Floor 4: two separate lanes (5 rooms each) that merge at a rest, then three boss rooms
 // (a Floor 1, 2 and 3 boss you didn't fight this run, each scaled up), then the Net Café.
 // GAUNTLET: HP each rematch is set to (climbing toward the Net Café's 330) and the
 // Fighting Spirit it starts with, so older bosses still hit hard enough up here.
@@ -84,12 +84,13 @@ export const GAUNTLET = [{ floor: 0, hp: 240, spirit: 4 }, { floor: 1, hp: 270, 
 export function generateFinalMap(act, run) {
   const used = Object.values(run?.bossOf || {});
   const pick = (floor) => { const list = ACTS[floor].bosses.filter((b) => !used.includes(b)); const pool = list.length ? list : ACTS[floor].bosses; return pool[Math.floor(Math.random() * pool.length)]; };
-  const laneA = ['fight', ...shuffle(['event', 'elite', 'shop'])];
-  const laneB = ['fight', ...shuffle(['event', 'elite', 'treasure'])];
+  const laneA = ['fight', ...shuffle(['event', 'event', 'elite', 'shop'])];
+  const laneB = ['fight', ...shuffle(['event', 'event', 'elite', 'treasure'])];
+  const L = laneA.length;
   const rows = [];
-  for (let r = 0; r < 4; r++) rows.push([{ row: r, col: 1, type: laneA[r], next: [r < 3 ? 1 : 2] }, { row: r, col: 3, type: laneB[r], next: [r < 3 ? 3 : 2] }]);
-  rows.push([{ row: 4, col: 2, type: 'rest', next: [2] }]);
-  GAUNTLET.forEach((g, i) => rows.push([{ row: 5 + i, col: 2, type: 'boss', enemy: pick(g.floor), hp: g.hp, spirit: g.spirit, next: [2] }]));
+  for (let r = 0; r < L; r++) rows.push([{ row: r, col: 1, type: laneA[r], next: [r < L - 1 ? 1 : 2] }, { row: r, col: 3, type: laneB[r], next: [r < L - 1 ? 3 : 2] }]);
+  rows.push([{ row: L, col: 2, type: 'rest', next: [2] }]);
+  GAUNTLET.forEach((g, i) => rows.push([{ row: L + 1 + i, col: 2, type: 'boss', enemy: pick(g.floor), hp: g.hp, spirit: g.spirit, next: [2] }]));
   return { act, rows, final: true };
 }
 
@@ -155,7 +156,7 @@ function allPaths(rows) {
 
 function repair(rows, er) {
   const need = [
-    { type: 'rest', rows: [5, 3, 6], ok: (p) => p.some((n) => n.type === 'rest' && n.row >= 3 && n.row <= 6) },
+    { type: 'rest', rows: [4, 6, 3, 7], ok: (p) => p.some((n) => n.type === 'rest' && n.row >= 3 && n.row <= 7) },
   ];
   // Greedy fix: convert the single room that sits on the MOST failing paths,
   // repeat until every path passes. This changes as few rooms as possible.
@@ -389,5 +390,5 @@ export function fillSnacksForFloor(run) {
   return got;
 }
 
-// rooms in a full climb: Floors 1-3 have 9 rows + a boss, Floor 4 has 8 rows + the Net Café
-export const TOTAL_FLOORS = (ROWS + 1) * 3 + 9;
+// rooms in a full climb: Floors 1-3 have 10 rows + a boss, Floor 4 has 9 rows + the Net Café
+export const TOTAL_FLOORS = (ROWS + 1) * 3 + 10;

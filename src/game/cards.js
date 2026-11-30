@@ -65,6 +65,45 @@ export const CARDS = {
     fx: (b, u) => b.heal(u ? 5 : 3, { cozy: true }),
   },
 
+  // ---------- super starters ----------
+  // Bigger versions of the starter cards. Only from trade-in events (Punching
+  // Machine for everyone, Boba Bar for Jenny, Pajama Party for Toni).
+  megaBonk: {
+    name: 'Mega Bonk', type: 'attack', rarity: 'event', icon: 'bonk', super: true,
+    text: (u) => `Deal ${u ? 20 : 14}.`,
+    fx: (b, u) => b.attack(u ? 20 : 14),
+  },
+  megaSlipper: {
+    name: 'Mega Slipper', type: 'attack', rarity: 'event', icon: 'slipper', super: true,
+    text: (u) => `Deal ${u ? 20 : 14}.`,
+    fx: (b, u) => b.attack(u ? 20 : 14),
+  },
+  superGuard: {
+    name: 'Super Guard', type: 'skill', rarity: 'event', icon: 'shield', super: true,
+    text: (u) => `${T.block} ${u ? 18 : 12}.`,
+    fx: (b, u) => b.gainBlock((u ? 18 : 12) + (b.has('fuzzySocks') ? 3 : 0)),
+  },
+  jumboBoba: {
+    name: 'Jumbo Boba', type: 'skill', rarity: 'event', icon: 'cup', super: true,
+    text: (u) => `+${u ? 5 : 3} ${T.energy}.`,
+    fx: (b, u) => b.gainEnergy(u ? 5 : 3),
+  },
+  thunderZap: {
+    name: 'Thunder Zap', type: 'attack', rarity: 'event', icon: 'bolt', super: true,
+    text: (u) => `Deal ${u ? 18 : 14}. Apply ${u ? 3 : 2} ${T.exposed}.`,
+    fx: (b, u) => { b.attack(u ? 18 : 14); b.applyEnemy('vuln', u ? 3 : 2); },
+  },
+  bigYawn: {
+    name: 'Big Yawn', type: 'skill', rarity: 'event', icon: 'zzz', super: true,
+    text: (u) => `Apply ${u ? 5 : 4} ${T.sleepy}. ${T.block} ${u ? 8 : 5}.`,
+    fx: (b, u) => { b.applyEnemy('weak', u ? 5 : 4); b.gainBlock(u ? 8 : 5); },
+  },
+  honeyMilk: {
+    name: 'Honey Milk', type: 'skill', rarity: 'event', icon: 'milk', super: true,
+    text: (u) => `Heal ${u ? 12 : 8}. ${T.cozy}.`,
+    fx: (b, u) => b.heal(u ? 12 : 8, { cozy: true }),
+  },
+
   // ---------- common ----------
   twinCut: {
     name: 'Twin Cut', type: 'attack', rarity: 'common', icon: 'twin',
@@ -145,9 +184,9 @@ export const CARDS = {
   },
   momentum: {
     arch: 'combo',
-    name: 'Momentum', type: 'skill', rarity: 'uncommon', icon: 'arrow',
-    text: (u) => `+1 ${T.energy}. Your next miss this turn keeps your ${T.combo}.${u ? ` ${T.block} 4.` : ''}`,
-    fx: (b, u) => { b.gainEnergy(1); b.flags.keepCombo = true; if (u) b.gainBlock(4); },
+    name: 'Momentum', type: 'skill', rarity: 'uncommon', icon: 'arrow', free: true,
+    text: (u) => `Your next miss this turn keeps your ${T.combo}.${u ? ` ${T.block} 4.` : ''}`,
+    fx: (b, u) => { b.flags.keepCombo = true; if (u) b.gainBlock(4); },
   },
   spikyJacket: {
     name: 'Spiky Jacket', type: 'power', rarity: 'uncommon', icon: 'spike',
@@ -155,9 +194,9 @@ export const CARDS = {
     fx: (b, u) => b.applyPlayer('thorns', u ? 5 : 3),
   },
   energyDrink: {
-    name: 'Energy Drink', type: 'power', rarity: 'uncommon', icon: 'can',
-    text: (u) => `${T.power}: +1 ${T.energy} each turn.${u ? ' +1 now.' : ''}`,
-    fx: (b, u) => { b.powers.energy += 1; if (u) b.gainEnergy(1); },
+    name: 'Energy Drink', type: 'power', rarity: 'uncommon', icon: 'can', free: (u) => u,
+    text: () => `${T.power}: +1 ${T.energy} each turn.`,
+    fx: (b) => { b.powers.energy += 1; },
   },
   hype: {
     name: 'Hype', type: 'power', rarity: 'uncommon', icon: 'fire',
@@ -250,9 +289,9 @@ export const CARDS = {
     fx: (b, u) => { b.attack(u ? 8 : 6); if (b.combo >= 3) b.gainEnergy(1); },
   },
   groove: {
-    arch: 'combo', name: 'Groove', type: 'power', rarity: 'rare', icon: 'notes',
-    text: (u) => `${T.power}: a miss only halves your ${T.combo}.${u ? ` +1 ${T.energy}.` : ''}`,
-    fx: (b, u) => { b.powers.groove = true; if (u) b.gainEnergy(1); },
+    arch: 'combo', name: 'Groove', type: 'power', rarity: 'rare', icon: 'notes', free: (u) => u,
+    text: () => `${T.power}: a miss only halves your ${T.combo}.`,
+    fx: (b) => { b.powers.groove = true; },
   },
   // Memory
   cheatSheet: {
@@ -266,14 +305,13 @@ export const CARDS = {
     fx: (b, u) => { b.powers.spotlight += u ? 6 : 4; },
   },
   secondSight: {
-    arch: 'memory', name: 'Second Sight', type: 'skill', rarity: 'rare', icon: 'crystal',
-    text: (u) => `Reveal all cards, or the next board if none are left.${u ? ` +1 ${T.energy}.` : ''} ${T.exhaust}.`,
+    arch: 'memory', name: 'Second Sight', type: 'skill', rarity: 'rare', icon: 'crystal', free: (u) => u,
+    text: () => `Reveal all cards, or the next board if none are left. ${T.exhaust}.`,
     exhaust: true,
     fx: (b, u) => {
       // Played as the last pair there's nothing left to reveal, so save it for the next board.
       if (b.board.some((s) => s.state === 'down')) b.reveal(99, false, true);
       else { b.pendingReveal = 16; b.log('Second Sight: the whole next board will be revealed.'); }
-      if (u) b.gainEnergy(1);
     },
   },
 
@@ -309,9 +347,9 @@ export const CARDS = {
   },
   // Cozy: heal, and turn extra healing into damage
   hotCocoa: {
-    arch: 'cozy', name: 'Hot Cocoa', type: 'skill', rarity: 'common', icon: 'mug',
-    text: (u) => `Heal ${u ? 3 : 2}. +1 ${T.energy}. ${T.cozy}.`,
-    fx: (b, u) => { b.heal(u ? 3 : 2, { cozy: true }); b.gainEnergy(1); },
+    arch: 'cozy', name: 'Hot Cocoa', type: 'skill', rarity: 'common', icon: 'mug', free: true,
+    text: (u) => `Heal ${u ? 3 : 2}. ${T.cozy}.`,
+    fx: (b, u) => { b.heal(u ? 3 : 2, { cozy: true }); },
   },
   groupHug: {
     arch: 'cozy', arch2: 'guard', name: 'Group Hug', type: 'skill', rarity: 'common', icon: 'hug',
@@ -489,9 +527,9 @@ export const CARDS = {
     fx: (b, u) => { b.heal(u ? 4 : 3, { cozy: true }); b.reveal(u ? 3 : 2); },
   },
   speedReader: {
-    arch: 'memory', arch2: 'combo', name: 'Speed Reader', type: 'skill', rarity: 'uncommon', icon: 'speedBook',
-    text: (u) => `Reveal ${u ? 3 : 2}. +2 ${T.combo}.${u ? ` +1 ${T.energy}.` : ''}`,
-    fx: (b, u) => { b.reveal(u ? 3 : 2); b.combo += 2; if (u) b.gainEnergy(1); },
+    arch: 'memory', arch2: 'combo', name: 'Speed Reader', type: 'skill', rarity: 'uncommon', icon: 'speedBook', free: (u) => u,
+    text: (u) => `Reveal ${u ? 3 : 2}. +2 ${T.combo}.`,
+    fx: (b, u) => { b.reveal(u ? 3 : 2); b.combo += 2; },
   },
 
   // ---------- more rares (so every style has 3+, and boss rewards have room to lean in) ----------
@@ -537,9 +575,9 @@ export const CARDS = {
     fx: (b, u) => { for (let i = 0; i < 3; i++) b.attack(u ? 8 : 6); },
   },
   framePerfect: {
-    arch: 'combo', name: 'Frame Perfect', type: 'skill', rarity: 'rare', icon: 'frame',
-    text: (u) => `Double your ${T.combo}.${u ? ` +1 ${T.energy}.` : ''}`,
-    fx: (b, u) => { b.combo *= 2; if (u) b.gainEnergy(1); },
+    arch: 'combo', name: 'Frame Perfect', type: 'skill', rarity: 'rare', icon: 'frame', free: (u) => u,
+    text: () => `Double your ${T.combo}.`,
+    fx: (b) => { b.combo *= 2; },
   },
   panicRoom: {
     arch: 'guard', name: 'Panic Room', type: 'skill', rarity: 'rare', icon: 'panic', exhaust: true,
@@ -584,9 +622,9 @@ export const CARDS = {
     fx: (b, u) => { b.gainBlock(u ? 12 : 9); b.applyPlayer('thorns', 2); },
   },
   dejaVu: {
-    arch: 'memory', name: 'Déjà Vu', type: 'skill', rarity: 'event', icon: 'loop',
-    text: (u) => `Reveal ${u ? 6 : 4} hidden cards. +1 ${T.energy}.`,
-    fx: (b, u) => { b.reveal(u ? 6 : 4); b.gainEnergy(1); },
+    arch: 'memory', name: 'Déjà Vu', type: 'skill', rarity: 'event', icon: 'loop', free: true,
+    text: (u) => `Reveal ${u ? 6 : 4} hidden cards.`,
+    fx: (b, u) => { b.reveal(u ? 6 : 4); },
   },
   perfectChain: {
     arch: 'combo', name: 'Perfect Chain', type: 'attack', rarity: 'event', icon: 'chain',
@@ -687,9 +725,9 @@ export const CARDS = {
     fx: (b, u) => { b.applyEnemy('vuln', u ? 3 : 2); b.reveal(u ? 2 : 1); },
   },
   sushiRoll: {
-    name: 'Sushi Roll', type: 'attack', rarity: 'gift', icon: 'sushi',
-    text: (u) => `Deal ${u ? 10 : 7}. +1 ${T.energy}.`,
-    fx: (b, u) => { b.attack(u ? 10 : 7); b.gainEnergy(1); },
+    name: 'Sushi Roll', type: 'attack', rarity: 'gift', icon: 'sushi', free: true,
+    text: (u) => `Deal ${u ? 10 : 7}.`,
+    fx: (b, u) => { b.attack(u ? 10 : 7); },
   },
 
   prank: {
@@ -699,8 +737,8 @@ export const CARDS = {
   },
   loveNote: {
     arch: 'cozy', arch2: 'guard', name: 'Love Note', type: 'skill', rarity: 'gift', icon: 'loveNote',
-    text: (u) => `Heal ${u ? 8 : 6}. ${T.block} ${u ? 8 : 6}. +1 ${T.energy}.`,
-    fx: (b, u) => { b.heal(u ? 8 : 6); b.gainBlock(u ? 8 : 6); b.gainEnergy(1); },
+    text: (u) => `Heal ${u ? 8 : 6}. ${T.block} ${u ? 8 : 6}.`,
+    fx: (b, u) => { b.heal(u ? 8 : 6); b.gainBlock(u ? 8 : 6); },
   },
   heartSticker: {
     arch: 'cozy', name: 'Heart Sticker', type: 'attack', rarity: 'gift', icon: 'sticker',
@@ -757,6 +795,13 @@ export function cardText(c) {
   return CARDS[c.id].text(!!c.up);
 }
 
+
+// Free cards: matching the pair costs no energy (the flip is refunded).
+// def.free is true, or (u) => bool when only the upgraded card is free.
+export function isFree(c) {
+  const f = CARDS[c.id]?.free;
+  return typeof f === 'function' ? !!f(!!c.up) : !!f;
+}
 
 export function canUpgrade(c) {
   const r = CARDS[c.id].rarity;

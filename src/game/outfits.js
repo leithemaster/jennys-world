@@ -54,7 +54,7 @@ export function wornBack() {
 export function useBack(id) {
   if (backOpen(id)) setCosmetic('cardBack', id);
 }
-export const ROOMS_PER_FLOOR = 10; // 9 rows of rooms + the boss
+export const ROOMS_PER_FLOOR = 11; // 10 rows of rooms + the boss (keep in step with ROWS in run.js)
 
 const isDecember = (d = new Date()) => d.getMonth() === 11;
 const inMonth = (u, d = new Date()) => (u.december && d.getMonth() === 11) || (u.month !== undefined && d.getMonth() === u.month);
@@ -81,7 +81,7 @@ export function syncOutfitUnlocks() {
     const u = o.unlock;
     if (!u) continue;
     if (u.runs && t.runs >= u.runs) unlock(kind, id);
-    if (u.bossFloor !== undefined && t.best_floor >= Math.min((u.bossFloor + 1) * ROOMS_PER_FLOOR, 39)) unlock(kind, id);
+    if (u.bossFloor !== undefined && t.best_floor >= Math.min((u.bossFloor + 1) * ROOMS_PER_FLOOR, ROOMS_PER_FLOOR * 3 + 10)) unlock(kind, id);
   }
 }
 

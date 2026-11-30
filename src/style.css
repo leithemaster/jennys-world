@@ -468,7 +468,7 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 5px; border: 2px solid
 .map-pick .btn { flex-direction: row; gap: 8px; white-space: nowrap; }
 
 /* ---------- reward / rooms ---------- */
-.reward, .room { flex: 1; display: grid; justify-items: center; align-content: start; gap: var(--s4); padding: var(--s6) var(--s4); text-align: center; width: min(860px, 100%); margin: 0 auto; }
+.reward, .room { flex: 1; display: grid; justify-items: center; align-content: center; gap: var(--s4); padding: var(--s6) var(--s4); text-align: center; width: min(860px, 100%); margin: 0 auto; }
 .reward h1, .room h1 { color: var(--paper); -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill; }
 .reward h2, .room h2 { color: var(--paper); -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; font-size: 22px; }
 .loot { list-style: none; padding: 0; margin: 0; display: flex; gap: var(--s2); flex-wrap: wrap; justify-content: center; font-weight: 800; }
@@ -1191,3 +1191,14 @@ html.fast .bubble, html.fast .modal { animation-duration: 140ms; }
 .slot.drag-ghost.drag-return { transition: left 220ms var(--ease-out), top 220ms var(--ease-out), scale 220ms ease-out, rotate 220ms ease-out; scale: 1; rotate: 0deg; }
 .slot.drag-ghost .face { transform: none; }
 .slot.drag-ghost.ghost-revealed .front .card { outline: 3px dashed var(--mint-lip); outline-offset: -7px; }
+
+/* Free cards: matching the pair costs no energy */
+.card .free-tag { position: absolute; z-index: 2; top: 5px; right: 6px; padding: 2px 7px 3px; border-radius: 999px; background: var(--mint); color: var(--ink);
+  border: 2px solid var(--ink); font-family: var(--font-display); font-weight: 700; font-size: 11px; line-height: 1; letter-spacing: .02em; box-shadow: 0 2px 0 var(--ink); }
+/* Super starters (Mega Bonk, Super Guard, Jumbo Boba...): gold ring and a star by the name */
+.card.super { box-shadow: inset 0 0 0 3px #ffd23f; }
+.card.super .card-name::before { content: '★ '; color: #e0a800; -webkit-text-stroke: 0; }
+
+/* Hover a card to see it bigger */
+.card-zoom { position: fixed; z-index: 70; pointer-events: none; transform-origin: top left; filter: drop-shadow(0 10px 18px rgba(30, 10, 25, .35)); }
+.card-zoom .card { animation: none; }
