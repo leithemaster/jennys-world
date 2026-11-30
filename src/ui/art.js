@@ -205,6 +205,38 @@ export function icon(name, cls = '') {
   return `<svg class="${cls}" viewBox="0 0 32 32" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 }
 
+// Card art: the same icon, but framed by its own drawing instead of the 32x32 canvas, so a
+// small drawing (an eye) and a big one (a notebook) come out the same size on the card.
+// Each icon is measured once in a hidden <svg>; the frame is a square around the drawing.
+const ICON_BOX = {};
+const ICON_PAD = 2.2; // room for the outline stroke
+function iconBox(name) {
+  if (ICON_BOX[name]) return ICON_BOX[name];
+  let vb = '0 0 32 32';
+  try {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 32 32');
+    svg.style.cssText = 'position:absolute;left:-200px;top:0;width:32px;height:32px;visibility:hidden';
+    svg.innerHTML = ICONS[name] || '';
+    document.body.appendChild(svg);
+    const b = svg.getBBox();
+    svg.remove();
+    if (b.width > 1 && b.height > 1) {
+      // Fit by height, so tall and square icons line up; wide icons (a sofa, a slipper) may run
+      // a little wider instead of shrinking. sqrt(w*h) keeps very flat ones from getting huge.
+      const size = Math.max(b.height + ICON_PAD * 2, Math.sqrt(b.width * b.height) * 1.15, b.width * 0.8);
+      const x = b.x + b.width / 2 - size / 2, y = b.y + b.height / 2 - size / 2;
+      vb = [x, y, size, size].map((n) => Math.round(n * 100) / 100).join(' ');
+    }
+  } catch { /* no DOM: keep the full canvas */ }
+  return (ICON_BOX[name] = vb);
+}
+export function cardIcon(name, cls = '') {
+  const vb = iconBox(name);
+  // --k keeps the outline the same thickness on screen however much the icon is zoomed
+  return `<svg class="${cls}" viewBox="${vb}" style="--k: ${Math.round((Number(vb.split(' ')[2]) / 32) * 100) / 100}" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+}
+
 // Jenny + enemies are drawn in the chibi vector style (see chibi.js).
 export function jennySVG(opts = {}) { return jennyChibi(opts.outfit || wornOutfit('jenny'), opts); }
 export function enemySVG(art, color) { return enemyChibi(art, color); }

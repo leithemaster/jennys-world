@@ -11,7 +11,7 @@ import { drawCard, drawCharm, drawEvent, deckStyle, drawStyleCard, drawSnack, ro
 import { ALL_EVENTS } from '../game/events.js';
 import { sfx, settings, saveSettings, music, musicSlowMo, TRACKS, setTrack } from '../audio.js';
 import { BOSS_THEMES, bossStage } from './bossThemes.js';
-import { icon, jennySVG, heroSVG, enemySVG, roomIcon, snackIcon } from './art.js';
+import { icon, cardIcon, jennySVG, heroSVG, enemySVG, roomIcon, snackIcon } from './art.js';
 import { CHARACTERS, passiveText } from '../game/characters.js';
 import { catalogScreen } from './catalog.js';
 import { blobBackdrop, guardianChibi, managerChibi } from './chibi.js';
@@ -98,12 +98,12 @@ export function cardHTML(c, extra = '') {
   const text = cardText(c);
   // long rules text gets a smaller font and a smaller picture so it never clips
   const len = text.length > 58 ? 'xlong' : text.length > 40 ? 'long' : '';
-  return `<div class="card t-${def.type} r-${def.rarity}${c.up ? ' up' : ''}${def.super ? ' super' : ''}${len ? ` text-${len}` : ''} ${extra}">
-    ${isFree(c) ? '<span class="free-tag">Free</span>' : ''}
-    <div class="card-art">${icon(def.icon)}</div>
+  const free = isFree(c);
+  return `<div class="card t-${def.type} r-${def.rarity}${c.up ? ' up' : ''}${def.super ? ' super' : ''}${free ? ' free' : ''}${len ? ` text-${len}` : ''} ${extra}">
+    <div class="card-art">${cardIcon(def.icon)}</div>
     <div class="card-name">${esc(cardName(c))}</div>
     <div class="card-text${len ? ` ${len}` : ''}">${esc(text)}</div>
-    <div class="card-type">${TYPE_LABEL[def.type]}${def.arch ? ` · <span class="arch a-${def.arch}">${ARCHES[def.arch].name}</span>` : ''}${def.arch2 ? `/<span class="arch a-${def.arch2}">${ARCHES[def.arch2].name}</span>` : ''}${def.rarity === 'curse' ? ' · Curse' : ''}</div>
+    <div class="card-type">${TYPE_LABEL[def.type]}${def.arch ? ` · <span class="arch a-${def.arch}">${ARCHES[def.arch].name}</span>` : ''}${def.arch2 ? `/<span class="arch a-${def.arch2}">${ARCHES[def.arch2].name}</span>` : ''}${def.rarity === 'curse' ? ' · Curse' : ''}${free ? ' · <span class="free-word">Free</span>' : ''}</div>
   </div>`;
 }
 
@@ -1354,15 +1354,16 @@ function fitBoard() {
 // Shrink each board card a step at a time until nothing is cut off: the picture first
 // (down to half size), then the text. Long names wrap to two lines on small cards,
 // so counting letters alone isn't enough.
-// Shrink a card's picture, then its text, until nothing is cut off. Every card on screen is
+// Shrink a card's text, then its picture, until nothing is cut off. Every card on screen is
 // fitted this way (see the observer below); the board also calls it after resizing the cards.
 function fitCard(c) {
   if (!c.clientHeight) return false; // not laid out yet (hidden): try again later
   const over = () => c.scrollHeight > c.clientHeight + 1;
   let art = 1, fit = 1;
   c.style.removeProperty('--art'); c.style.removeProperty('--fit');
+  // text first, so icons stay the same size from card to card; the icon only shrinks as a last resort
+  while (over() && fit > 0.7) { fit = Math.round((fit - 0.05) * 100) / 100; c.style.setProperty('--fit', fit); }
   while (over() && art > 0.5) { art = Math.round((art - 0.1) * 10) / 10; c.style.setProperty('--art', art); }
-  while (over() && fit > 0.6) { fit = Math.round((fit - 0.05) * 100) / 100; c.style.setProperty('--fit', fit); }
   c.dataset.fitW = c.clientWidth;
   return true;
 }

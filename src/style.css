@@ -260,7 +260,7 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 5px; border: 2px solid
 .card.r-curse { background: #e3d8ee; }
 .card-art { position: relative; z-index: 1; width: 52%; aspect-ratio: 1; margin-top: 10%; margin-bottom: -6%; color: var(--paper); }
 .card-art svg { width: 100%; height: 100%; overflow: visible; }
-.card-art svg :is(path, rect, circle, ellipse) { stroke: var(--ink); stroke-width: 2.4px; stroke-linejoin: round; paint-order: stroke fill; }
+.card-art svg :is(path, rect, circle, ellipse) { stroke: var(--ink); stroke-width: calc(2.4px * var(--k, 1)); stroke-linejoin: round; paint-order: stroke fill; }
 .card-name { position: relative; font-family: var(--font-display); font-weight: 700; font-size: 15px; line-height: 1.1; margin-top: 12%; }
 .card.up .card-name { color: #2f8a3f; }
 .card-text { position: relative; font-size: 11.5px; line-height: 1.3; color: var(--muted); font-weight: 800; padding: 3px 2px 0; }
@@ -1191,9 +1191,9 @@ html.fast .bubble, html.fast .modal { animation-duration: 140ms; }
 .slot.drag-ghost .face { transform: none; }
 .slot.drag-ghost.ghost-revealed .front .card { outline: 3px dashed var(--mint-lip); outline-offset: -7px; }
 
-/* Free cards: matching the pair costs no energy */
-.card .free-tag { position: absolute; z-index: 2; top: 5px; right: 6px; padding: 2px 7px 3px; border-radius: 999px; background: var(--mint); color: var(--ink);
-  border: 2px solid var(--ink); font-family: var(--font-display); font-weight: 700; font-size: 11px; line-height: 1; letter-spacing: .02em; box-shadow: 0 2px 0 var(--ink); }
+/* Free cards: matching the pair costs no energy. The band gets a green corner, and "Free" on the type line. */
+.card.free::before { background: linear-gradient(118deg, var(--tc) 0 58%, var(--ink) 58% calc(58% + 3px), var(--mint) calc(58% + 3px)); }
+.card .free-word { color: var(--mint-lip); }
 /* Super starters (Mega Bonk, Super Guard, Jumbo Boba...): gold ring and a star by the name */
 .card.super { box-shadow: inset 0 0 0 3px #ffd23f; }
 .r-event.super .card-type::after { content: ' ★ Super'; color: #e0a800; }
@@ -1206,11 +1206,9 @@ html.fast .bubble, html.fast .modal { animation-duration: 140ms; }
    Everything is measured from the card's own width (cqw), so a card looks the same
    on the board, in the deck, in rewards and in the zoom. The coloured band is a fixed
    height and every icon sits centered inside it, clear of the line.
-   Long rules text gets a slightly shorter band, a smaller icon and smaller text.
+   Long rules text gets smaller text; the band and icon stay the same on every card.
    --art (set by fitCards on the board) still shrinks the icon when a card is tight. */
 .card { container-type: inline-size; --band: 48cqw; --aw: calc(36cqw * var(--art, 1)); }
-.card.text-long { --band: 42cqw; --aw: calc(31cqw * var(--art, 1)); }
-.card.text-xlong { --band: 37cqw; --aw: calc(27cqw * var(--art, 1)); }
 .card::before { height: var(--band); }
 .card .card-art, .slot .front .card .card-art, .slot .front .card.text-long .card-art, .slot .front .card.text-xlong .card-art {
   width: var(--aw); margin-top: calc((var(--band) - var(--aw)) / 2); margin-bottom: calc((var(--band) - var(--aw)) / 2 + 1.5cqw); }
