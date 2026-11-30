@@ -1354,15 +1354,28 @@ function fitBoard() {
 // Shrink each board card a step at a time until nothing is cut off: the picture first
 // (down to half size), then the text. Long names wrap to two lines on small cards,
 // so counting letters alone isn't enough.
-function fitCards(root) {
-  const over = (c) => c.scrollHeight > c.clientHeight + 1;
-  root.querySelectorAll('.slot .front .card').forEach((c) => {
-    let art = 1, fit = 1;
-    c.style.removeProperty('--art'); c.style.removeProperty('--fit');
-    while (over(c) && art > 0.5) { art = Math.round((art - 0.1) * 10) / 10; c.style.setProperty('--art', art); }
-    while (over(c) && fit > 0.6) { fit = Math.round((fit - 0.05) * 100) / 100; c.style.setProperty('--fit', fit); }
-  });
+// Shrink a card's picture, then its text, until nothing is cut off. Every card on screen is
+// fitted this way (see the observer below); the board also calls it after resizing the cards.
+function fitCard(c) {
+  if (!c.clientHeight) return false; // not laid out yet (hidden): try again later
+  const over = () => c.scrollHeight > c.clientHeight + 1;
+  let art = 1, fit = 1;
+  c.style.removeProperty('--art'); c.style.removeProperty('--fit');
+  while (over() && art > 0.5) { art = Math.round((art - 0.1) * 10) / 10; c.style.setProperty('--art', art); }
+  while (over() && fit > 0.6) { fit = Math.round((fit - 0.05) * 100) / 100; c.style.setProperty('--fit', fit); }
+  c.dataset.fitW = c.clientWidth;
+  return true;
 }
+function fitCards(root) { root.querySelectorAll('.card').forEach(fitCard); }
+// Fit new cards (and cards whose width changed) once per frame.
+let fitQueued = false;
+const fitAll = () => {
+  fitQueued = false;
+  document.querySelectorAll('.card').forEach((c) => { if (c.dataset.fitW !== String(c.clientWidth)) fitCard(c); });
+};
+const queueFit = () => { if (!fitQueued) { fitQueued = true; requestAnimationFrame(fitAll); } };
+new MutationObserver(queueFit).observe(document.body, { childList: true, subtree: true });
+addEventListener('resize', queueFit);
 window.addEventListener('resize', () => fitBoard());
 
 function moveBoardFocus(key) {

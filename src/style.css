@@ -405,7 +405,6 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 5px; border: 2px solid
 .slot .face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: var(--r-card); }
 .slot .back { display: grid; place-items: center; border: var(--line); background: var(--pink); color: var(--paper); box-shadow: inset 0 -5px 0 var(--pink-lip), var(--shadow-sm); overflow: hidden; }
 .slot .back::before { content: ''; position: absolute; inset: 7px; border: 2.5px dashed rgba(255, 246, 236, 0.6); border-radius: 8px; }
-.slot .back::after { content: ''; position: absolute; top: 7px; left: 9px; width: 14px; height: 6px; border-radius: 999px; background: #fff; opacity: 0.75; }
 .slot .back svg { position: relative; width: 40%; }
 .slot .back:not(.cb) svg path { stroke: var(--ink); stroke-width: 2.6px; paint-order: stroke fill; fill: var(--sun); }
 .slot .front { transform: rotateY(180deg); }
@@ -1197,8 +1196,27 @@ html.fast .bubble, html.fast .modal { animation-duration: 140ms; }
   border: 2px solid var(--ink); font-family: var(--font-display); font-weight: 700; font-size: 11px; line-height: 1; letter-spacing: .02em; box-shadow: 0 2px 0 var(--ink); }
 /* Super starters (Mega Bonk, Super Guard, Jumbo Boba...): gold ring and a star by the name */
 .card.super { box-shadow: inset 0 0 0 3px #ffd23f; }
-.card.super .card-name::before { content: '★ '; color: #e0a800; -webkit-text-stroke: 0; }
+.r-event.super .card-type::after { content: ' ★ Super'; color: #e0a800; }
 
 /* Hover a card to see it bigger */
 .card-zoom { position: fixed; z-index: 70; pointer-events: none; transform-origin: top left; filter: drop-shadow(0 10px 18px rgba(30, 10, 25, .35)); }
 .card-zoom .card { animation: none; }
+
+/* ---------- card layout ----------
+   Everything is measured from the card's own width (cqw), so a card looks the same
+   on the board, in the deck, in rewards and in the zoom. The coloured band is a fixed
+   height and every icon straddles its bottom line the same way: 70% above, 30% below.
+   Long rules text gets a slightly shorter band, a smaller icon and smaller text.
+   --art (set by fitCards on the board) still shrinks the icon when a card is tight. */
+.card { container-type: inline-size; --band: 50cqw; --aw: calc(44cqw * var(--art, 1)); }
+.card.text-long { --band: 46cqw; --aw: calc(38cqw * var(--art, 1)); }
+.card.text-xlong { --band: 42cqw; --aw: calc(33cqw * var(--art, 1)); }
+.card::before { height: var(--band); }
+.card .card-art, .slot .front .card .card-art, .slot .front .card.text-long .card-art, .slot .front .card.text-xlong .card-art {
+  width: var(--aw); margin-top: calc(var(--band) - var(--aw) * 0.7); margin-bottom: 0; }
+.card .card-name { margin-top: 2.5cqw; font-size: calc(clamp(11px, 14cqw, 24px) * max(var(--fit, 1), 0.8)); }
+.card .card-text { font-size: calc(clamp(8.5px, 10.4cqw, 16px) * var(--fit, 1)); }
+.card .card-text.long { font-size: calc(clamp(7.5px, 9.4cqw, 15px) * var(--fit, 1)); }
+.card .card-text.xlong { font-size: calc(clamp(7px, 8.6cqw, 14px) * var(--fit, 1)); line-height: 1.22; }
+.card .card-type { font-size: calc(clamp(7px, 7.6cqw, 11px) * max(var(--fit, 1), 0.8)); }
+/* --art and --fit are set per card by fitCard() in app.js whenever a card would overflow */
