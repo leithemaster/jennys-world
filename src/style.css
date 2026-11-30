@@ -1192,7 +1192,7 @@ html.fast .bubble, html.fast .modal { animation-duration: 140ms; }
 .slot.drag-ghost.ghost-revealed .front .card { outline: 3px dashed var(--mint-lip); outline-offset: -7px; }
 
 /* Free cards: matching the pair costs no energy. The band gets a green corner, and "Free" on the type line. */
-.card.free::before { background: linear-gradient(118deg, var(--tc) 0 58%, var(--ink) 58% calc(58% + 3px), var(--mint) calc(58% + 3px)); }
+.card.free::before { background: linear-gradient(118deg, var(--tc) 0 58%, var(--mint) 58%); }
 .card .free-word { color: var(--mint-lip); }
 /* Super starters (Mega Bonk, Super Guard, Jumbo Boba...): gold ring and a star by the name */
 .card.super { box-shadow: inset 0 0 0 3px #ffd23f; }
