@@ -8,8 +8,8 @@ Every card style is open to every character. A character only changes max HP, th
 
 | Character | Max HP | Passive | Starting deck | Unlock |
 |---|---|---|---|---|
-| Jenny | 55 | Sticker Book: Every 8th match in a fight gives a cute sticker: Star (deal 4), Bow (4 Block), Heart (heal 3), Bunny (reveal 2) or Bolt (+1 energy). You can see which one is next. | 4× Slash, 4× Guard, Zap, Boba | From the start |
-| Toni | 50 | Comfy: Every heal restores 2 more HP. | 4× Slash, 4× Guard, Yawn, Warm Milk | Beat the Floor 1 boss to unlock. |
+| Jenny | 55 | Sticker Book: Every 8th match in a fight gives a cute sticker: Star (deal 4), Bow (4 Block), Heart (heal 3), Bunny (reveal 2) or Bolt (+1 energy). You can see which one is next. | 4× Bonk, 4× Guard, Zap, Boba | From the start |
+| Toni | 50 | Comfy: Every heal restores 2 more HP. | 4× Bonk, 4× Guard, Yawn, Warm Milk | Beat the Floor 1 boss to unlock. |
 
 ### Jenny's Sticker Book
 
@@ -164,7 +164,7 @@ Stack Exposed and hit where it hurts.
 |---|---|---|---|---|---|---|
 | Boba | — | skill | starter | +2 energy. | +3 energy. |  |
 | Guard | — | skill | starter | Block 5. | Block 8. |  |
-| Slash | — | attack | starter | Deal 6. | Deal 9. |  |
+| Bonk | — | attack | starter | Deal 6. | Deal 9. |  |
 | Zap | — | attack | starter | Deal 7. Apply 1 Exposed. | Deal 10. Apply 2 Exposed. |  |
 | Big Swing | — | attack | common | Deal 13. | Deal 17. |  |
 | Twin Cut | — | attack | common | Deal 4 twice. | Deal 5 twice. |  |

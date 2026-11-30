@@ -6,6 +6,8 @@ const INK = '#1f2126';
 
 export const ICONS = {
   blade: '<path d="M6 26 L23 9 L27 5 L26 10 L9 28 Z" fill="currentColor"/><path d="M5 22 l5 5 M4 28 l3 -3" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
+  // a mitten fist mid-bonk, with impact lines (the starter attack; no sword)
+  bonk: '<rect x="4" y="10" width="17" height="15" rx="6" fill="currentColor"/><rect x="8" y="6" width="9" height="8" rx="4" fill="currentColor"/><path d="M9 15 H15 M9 19.5 H15" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".7"/><path d="M24 9 L28 6 M25 17.5 H30 M24 26 L28 29" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
   shield: '<path d="M16 4 L27 8 V16 C27 22 22 27 16 29 C10 27 5 22 5 16 V8 Z" fill="currentColor"/>',
   bolt: '<path d="M18 3 L7 18 H15 L13 29 L25 13 H17 Z" fill="currentColor"/>',
   cup: '<path d="M8 10 H24 L22 27 C22 28 21 29 20 29 H12 C11 29 10 28 10 27 Z" fill="currentColor"/><path d="M17 10 L20 3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="13" cy="24" r="1.6" fill="#fff"/><circle cx="17" cy="25" r="1.6" fill="#fff"/><circle cx="19" cy="21" r="1.6" fill="#fff"/>',

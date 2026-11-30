@@ -25,7 +25,7 @@ export const GLITCH_CARDS = ['stinger', 'virusUpload', 'lagSpike', 'malware', 'l
 export const CARDS = {
   // ---------- starter ----------
   slash: {
-    name: 'Slash', type: 'attack', rarity: 'starter', icon: 'blade',
+    name: 'Bonk', type: 'attack', rarity: 'starter', icon: 'bonk',
     text: (u) => `Deal ${u ? 9 : 6}.`,
     fx: (b, u) => b.attack(u ? 9 : 6),
   },
