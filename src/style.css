@@ -1205,15 +1205,15 @@ html.fast .bubble, html.fast .modal { animation-duration: 140ms; }
 /* ---------- card layout ----------
    Everything is measured from the card's own width (cqw), so a card looks the same
    on the board, in the deck, in rewards and in the zoom. The coloured band is a fixed
-   height and every icon straddles its bottom line the same way: 70% above, 30% below.
+   height and every icon sits centered inside it, clear of the line.
    Long rules text gets a slightly shorter band, a smaller icon and smaller text.
    --art (set by fitCards on the board) still shrinks the icon when a card is tight. */
-.card { container-type: inline-size; --band: 50cqw; --aw: calc(44cqw * var(--art, 1)); }
-.card.text-long { --band: 46cqw; --aw: calc(38cqw * var(--art, 1)); }
-.card.text-xlong { --band: 42cqw; --aw: calc(33cqw * var(--art, 1)); }
+.card { container-type: inline-size; --band: 48cqw; --aw: calc(36cqw * var(--art, 1)); }
+.card.text-long { --band: 42cqw; --aw: calc(31cqw * var(--art, 1)); }
+.card.text-xlong { --band: 37cqw; --aw: calc(27cqw * var(--art, 1)); }
 .card::before { height: var(--band); }
 .card .card-art, .slot .front .card .card-art, .slot .front .card.text-long .card-art, .slot .front .card.text-xlong .card-art {
-  width: var(--aw); margin-top: calc(var(--band) - var(--aw) * 0.7); margin-bottom: 0; }
+  width: var(--aw); margin-top: calc((var(--band) - var(--aw)) / 2); margin-bottom: calc((var(--band) - var(--aw)) / 2 + 1.5cqw); }
 .card .card-name { margin-top: 2.5cqw; font-size: calc(clamp(11px, 14cqw, 24px) * max(var(--fit, 1), 0.8)); }
 .card .card-text { font-size: calc(clamp(8.5px, 10.4cqw, 16px) * var(--fit, 1)); }
 .card .card-text.long { font-size: calc(clamp(7.5px, 9.4cqw, 15px) * var(--fit, 1)); }
