@@ -51,6 +51,7 @@ export class Battle {
     const hp = Math.round(baseHp * floorScale * (def.elite && climbOn(run, 1) ? CR.eliteHp : 1) * (def.boss && climbOn(run, 5) ? CR.bossHp : 1));
     this.enemy = { id: enemyId, name: def.name, hp, maxHp: hp, block: 0, strength: 0, weak: 0, vuln: 0, poison: 0, asleep: 0, sleepAt: RULES.sleepAt, step: 0, last: [] };
     this.player = { block: 0, strength: 0, weak: 0, vuln: 0, poison: 0, thorns: 0 };
+    this.playedPowers = []; // every power card played this fight, so the UI can list them all
     this.powers = { energy: 0, fortress: false, freeMiss: false, malware: 0, armor: 0, groove: false, spotlight: 0, bedtime: 0, deepSleep: 0, sweetDreams: false, roast: false, selfCare: 0, galaxy: 0, mainChar: 0, plotArmor: 0, botnet: 0, sleepwalk: false, comfort: 0, eidetic: 0 };
     this.healedThisFight = 0;
     this.stolen = 0; // coins an enemy stole this fight (you get them back if you win)
@@ -216,6 +217,10 @@ export class Battle {
     this.emit('sfx', 'match', this.combo);
     if (def.exhaust || def.type === 'power') { card._exhaust = true; if (b.card !== a.card) b.card._exhaust = true; }
     this.emit('play', card);
+    if (def.type === 'power') {
+      const had = this.playedPowers.find((p) => p.id === card.id && p.up === !!card.up);
+      if (had) had.n += 1; else this.playedPowers.push({ id: card.id, up: !!card.up, n: 1 });
+    }
     if (def.type === 'power' && this.has('powerBank')) this.gainEnergy(1);
     if (def.rarity === 'status' && this.has('vpnDongle')) this.gainBlock(4);
     if (this.matchesThisTurn === 1 && this.has('keychain')) this.attack(3, { raw: true, quiet: true });
