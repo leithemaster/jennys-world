@@ -9,7 +9,7 @@ import {
 import { SNACKS, snackBar, snackRoom, addSnack, removeSnack, eatOnMap } from '../game/snacks.js';
 import { drawCard, drawCharm, drawEvent, deckStyle, drawStyleCard, drawSnack, rollSnackDrop, bossFor } from '../game/loot.js';
 import { ALL_EVENTS } from '../game/events.js';
-import { sfx, settings, saveSettings, music, musicSlowMo } from '../audio.js';
+import { sfx, settings, saveSettings, music, musicSlowMo, musicFor } from '../audio.js';
 import { BOSS_THEMES, bossStage } from './bossThemes.js';
 import { icon, cardIcon, jennySVG, heroSVG, enemySVG, roomIcon, snackIcon } from './art.js';
 import { CHARACTERS, passiveText } from '../game/characters.js';
@@ -87,6 +87,7 @@ function unlockAfterBoss(floor) {
 const heroOpen = (id) => !CHARACTERS[id].unlock || isUnlocked('characters', id);
 function beginRun(character, climb = 0) {
   run = newRun(character, climb);
+  musicFor(character);
   run.deck.forEach((c) => noteCardTaken(c.id));
   saveRun(run);
   guardianGift();
@@ -526,6 +527,7 @@ function historyScreen(filter = 'all') {
 
 export function title() {
   battle = null;
+  musicFor();
   document.title = `${GAME.name} · Jenny's World`;
   syncUnlocks();
   const saved = loadRun();
@@ -562,7 +564,7 @@ export function title() {
   bindLogoSecret();
   app.querySelector('[data-sound]').addEventListener('click', soundSettings);
   app.querySelector('[data-outfits]').addEventListener('click', outfitScreen);
-  app.querySelector('[data-continue]')?.addEventListener('click', () => { run = saved; if (run.giftPending) guardianGift(); else mapScreen(); });
+  app.querySelector('[data-continue]')?.addEventListener('click', () => { run = saved; musicFor(run.character); if (run.giftPending) guardianGift(); else mapScreen(); });
   app.querySelector('[data-new]').addEventListener('click', () => {
     if (saved && !confirm('Start over? Your current run will be lost.')) return;
     startNewRun();

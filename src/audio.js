@@ -15,28 +15,54 @@ export function saveSettings() {
 }
 
 // ---------- music ----------
-// "Tokyo Lofi" by ZephiraMusic (Pixabay Content License: free to use, no credit needed).
+// Tracks by ZephiraMusic (Pixabay Content License: free to use, no credit needed).
+// "Tokyo Lofi" plays everywhere; Toni's runs play "Lofi Gaming".
+const TRACKS = { main: 'tokyo-lofi.mp3', toni: 'lofi-gaming.mp3' };
+const trackUrl = (f) => `${import.meta.env.BASE_URL}audio/${f}`;
 delete settings.track; // old saves stored a track choice
-export const music = new Audio(`${import.meta.env.BASE_URL}audio/tokyo-lofi.mp3`);
+export const music = new Audio(trackUrl(TRACKS.main));
 music.loop = true;
 music.preload = 'auto';
 let started = false;
+let fade = 0; // 0..1, multiplies the music volume (fade in at start, crossfade between tracks)
+let fadeTimer = null;
 
 function applyMusicVolume() {
-  music.volume = settings.musicOn ? settings.music : 0;
+  music.volume = settings.musicOn ? settings.music * fade : 0;
   if (started) {
     if (settings.musicOn && settings.music > 0 && music.paused && !document.hidden) music.play().catch(() => {});
     if ((!settings.musicOn || settings.music === 0) && !music.paused) music.pause();
   }
 }
 
-// Browsers only allow audio after the first tap/click/key.
+function fadeTo(to, ms, done) {
+  clearInterval(fadeTimer);
+  const from = fade, t0 = performance.now();
+  fadeTimer = setInterval(() => {
+    const k = Math.min(1, (performance.now() - t0) / ms);
+    fade = from + (to - from) * (k * k * (3 - 2 * k));
+    applyMusicVolume();
+    if (k >= 1) { clearInterval(fadeTimer); fadeTimer = null; done?.(); }
+  }, 30);
+}
+
+// Pick the track for a character (or the main track with no argument). Crossfades if music is playing.
+export function musicFor(character) {
+  const url = trackUrl(TRACKS[character] || TRACKS.main);
+  if (music.src.endsWith(url)) return;
+  if (!started || music.paused) { music.src = url; return; }
+  fadeTo(0, 700, () => { music.src = url; music.play().catch(() => {}); fadeTo(1, 1800); });
+}
+
+// Browsers only allow audio after the first tap/click/key. The music fades in from silence.
 function unlock() {
   if (started) return;
   started = true;
   ctx();
+  fade = 0;
   applyMusicVolume();
   if (settings.musicOn && settings.music > 0) music.play().catch(() => {});
+  fadeTo(1, 3000);
 }
 ['pointerdown', 'keydown'].forEach((e) => window.addEventListener(e, unlock, { once: false, passive: true }));
 document.addEventListener('visibilitychange', () => {
