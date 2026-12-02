@@ -25,6 +25,7 @@ import {
   noteEnemyMet, noteEnemyDefeated, noteEventMet, noteGuardianMet, noteSnackSeen, noteSnackTaken, climbUnlocked, setClimb, addTips, TIP_STEP,
 } from '../game/progress.js';
 import { CLIMB, CLIMB_MAX, CLIMB_RULES, climbOn } from '../game/climb.js';
+import { DEMO, DEMO_FLOORS, STEAM_URL } from '../game/demo.js';
 
 const app = document.getElementById('app');
 let run = null;
@@ -530,7 +531,8 @@ export function title() {
   musicFor();
   document.title = `${GAME.name} · Jenny's World`;
   syncUnlocks();
-  const saved = loadRun();
+  const loaded = loadRun();
+  const saved = DEMO && loaded && loaded.act >= DEMO_FLOORS ? null : loaded; // a full-game save past the demo can't continue here
   const stats = getProgress().totals;
   // Main menu: title on top, the couple on the left, a column of big
   // buttons in the middle, lifetime stats in the bottom-left corner.
@@ -538,7 +540,7 @@ export function title() {
   app.innerHTML = `<main class="title home">
     <div class="home-logo">
       <h1 class="logo">${GAME.name.split(' ').map((w) => `<span>${esc(w.toUpperCase())}</span>`).join('')}</h1>
-      <p class="tagline">${GAME.tagline} · climb the ${GAME.tower}</p>
+      <p class="tagline">${GAME.tagline} · climb the ${GAME.tower}${DEMO ? ' · <b class="demo-tag">Demo</b>' : ''}</p>
     </div>
     <div class="home-art${couple.length > 1 ? ' couple' : ''}">${blobBackdrop()}${couple.map((c) => `<span class="home-hero" data-hero-art="${c}">${heroSVG(c)}</span>`).join('')}${shibasHere ? shibaHTML(false) : ''}</div>
     <div class="home-menu">
@@ -1457,6 +1459,7 @@ function actCleared() {
   const newHeroes = unlockAfterBoss(run.act);
   const newOutfits = outfitsForBoss(run.act);
   if (run.act >= ACTS.length - 1) return gameOver(true);
+  if (DEMO && run.act + 1 >= DEMO_FLOORS) return demoComplete(newHeroes, newOutfits);
   const heal = Math.round((run.maxHp - run.hp) * 0.75);
   run.hp += heal;
   run.act += 1;
@@ -1475,6 +1478,32 @@ function actCleared() {
     <button class="btn big yellow" data-go>Keep climbing</button></main>`;
   bindHeader(app);
   app.querySelector('[data-go]').addEventListener('click', () => (run.giftPending ? guardianGift() : mapScreen()));
+}
+
+// Demo build: beating the last demo floor's boss ends the run here, with a
+// pitch for the full game. The run counts in your stats like any run that got this far.
+function demoComplete(newHeroes, newOutfits) {
+  battle = null;
+  clearRun();
+  recordRunEnd(runSummary(run, false, {}));
+  const boss = ENEMIES[run.bossOf?.[run.act]]?.name || 'the boss';
+  const left = ACTS.length - DEMO_FLOORS;
+  app.innerHTML = `<main class="end won demo-end">
+    <div class="title-art" data-hero-art="${run.character}">${blobBackdrop()}${heroSVG(run.character)}</div>
+    <h1>Demo cleared!</h1>
+    <p>${esc(hero().name)} beat <b>${esc(boss)}</b>. The ${GAME.tower} keeps going: ${left} more floors, new bosses, guardians with gifts and the Net Café itself.</p>
+    ${newHeroes.map((n) => `<div class="unlock-note"><span class="hero-art">${heroSVG(Object.keys(CHARACTERS).find((k) => CHARACTERS[k].name === n), { crop: true })}</span><p><b>${esc(n)} unlocked!</b> Try ${esc(n)} on your next run.</p></div>`).join('')}
+    ${newOutfits.map(outfitNote).join('')}
+    ${runStory(true)}
+    <div class="stack narrow">
+      ${STEAM_URL ? `<a class="btn big yellow" href="${esc(STEAM_URL)}" target="_blank" rel="noopener">Wishlist on Steam</a>` : '<p class="small-note demo-soon">The full game is coming to Steam.</p>'}
+      <button class="btn big ${STEAM_URL ? '' : 'yellow'}" data-again>Play again</button>
+      <button class="btn ghost" data-title>Title screen</button>
+    </div>
+  </main>`;
+  app.querySelector('[data-story-deck]').addEventListener('click', () => showDeck(run.deck, `${hero().name}'s deck`));
+  app.querySelector('[data-again]').addEventListener('click', startNewRun);
+  app.querySelector('[data-title]').addEventListener('click', title);
 }
 
 // Run-end story: the card you leaned on most, your biggest hit, the bosses you beat,

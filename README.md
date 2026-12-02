@@ -103,6 +103,10 @@ npm install
 npm run dev
 ```
 
+## Demo build
+
+`npm run build:demo` builds a demo into `dist-demo/` (`npm run dev:demo` to play it locally, or add `?demo` to the address of any build). The demo plays like the full game, but beating the Floor 1 boss ends the run with a "Demo cleared!" screen that pitches the rest of the tower. Toni and the Floor 1 unlocks still unlock. A saved run past Floor 1 can't be continued in the demo. Put the Steam store link in `STEAM_URL` in `src/game/demo.js` and the end screen gets a "Wishlist on Steam" button. The GitHub Pages deploy still builds the full game; switch it to the demo by changing `npm run build` to `npm run build:demo` and `path: dist` to `path: dist-demo` in `.github/workflows/deploy.yml`.
+
 ## Renaming things
 
 Every name a player reads lives in **`src/game/terms.js`**: the game's name, the tower and shop names, Haru's Gift, and keywords like Block, energy, combo, Exhaust, the statuses (Fighting Spirit, Sleepy, Exposed, Glitch, Spikes) and card types. Change a word there and it updates card text, charms, events, the battle log, tooltips and help.
