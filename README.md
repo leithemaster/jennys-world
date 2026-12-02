@@ -2,7 +2,7 @@
 
 A memory card battler made for my sister. Part of Jenny's World.
 
-**Play:** https://leithemaster.github.io/jennys-world/
+**Play the demo:** https://leithemaster.github.io/jennys-world/
 
 ## How it works
 
@@ -105,7 +105,7 @@ npm run dev
 
 ## Demo build
 
-`npm run build:demo` builds a demo into `dist-demo/` (`npm run dev:demo` to play it locally, or add `?demo` to the address of any build). The demo plays like the full game, but beating the Floor 1 boss ends the run with a "Demo cleared!" screen that pitches the rest of the tower. Toni and the Floor 1 unlocks still unlock. A saved run past Floor 1 can't be continued in the demo. Put the Steam store link in `STEAM_URL` in `src/game/demo.js` and the end screen gets a "Wishlist on Steam" button. The GitHub Pages deploy still builds the full game; switch it to the demo by changing `npm run build` to `npm run build:demo` and `path: dist` to `path: dist-demo` in `.github/workflows/deploy.yml`.
+`npm run build:demo` builds a demo into `dist-demo/` (`npm run dev:demo` to play it locally, or add `?demo` to the address of any build). The demo plays like the full game, but beating the Floor 1 boss ends the run with a "Demo cleared!" screen that pitches the rest of the tower. Toni and the Floor 1 unlocks still unlock. A saved run past Floor 1 can't be continued in the demo. Put the Steam store link in `STEAM_URL` in `src/game/demo.js` and the end screen gets a "Wishlist on Steam" button. The GitHub Pages deploy builds the **demo** (since 2 Dec 2026). To put the full game back online, change `npm run build:demo` to `npm run build` and `path: dist-demo` to `path: dist` in `.github/workflows/deploy.yml`. The full game still runs locally with `npm run dev`.
 
 ## Renaming things
 
@@ -130,4 +130,4 @@ The code itself uses fixed internal ids (for example the `strength` status), so 
 
 The earlier 3D tiny-planet version of Jenny's World is in the git history (commit `c650673`).
 
-Deployed to GitHub Pages by `.github/workflows/deploy.yml` on every push to `main`.
+Deployed to GitHub Pages (as the demo build) by `.github/workflows/deploy.yml` on every push to `main`.
